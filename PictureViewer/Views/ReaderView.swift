@@ -281,6 +281,8 @@ private struct ReaderPage: View {
     var body: some View {
         ZStack {
             Color.black
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onSingleTap)
 
             if let image {
                 ZoomableImageView(

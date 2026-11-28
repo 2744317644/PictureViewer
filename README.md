@@ -4,7 +4,11 @@
 
 - 最低系统版本：**iOS 26**
 - 构建工具链：**Xcode 26**
-- CI：GitHub Actions 的 `macos-26` runner，每次推送自动编译、启动模拟器并截图
+- CI：GitHub Actions 的 `macos-26` runner，每次推送自动编译、启动模拟器、跑 UI 测试并截图
+
+| 首页 | 全屏阅读器 |
+| --- | --- |
+| ![首页](docs/home-screen.png) | ![阅读器](docs/reader-screen.png) |
 
 ## 功能
 
@@ -36,9 +40,13 @@
 - 强制检查 `xcodebuild` 版本为 Xcode 26
 - 编译 iOS Simulator 版本
 - 启动 iOS 26 模拟器，安装并打开 App，截取首页
-- 上传 `PictureViewer-simulator.zip`、`home-screen.png`、完整构建日志到 Actions artifacts
+- 用 `-demo-reader` 启动内置的 Debug 示例图片，截取阅读器页面
+- 运行 XCUITest：按钮翻页、滑动翻页、打开缩略图墙、关闭返回首页
+- 上传 `PictureViewer-simulator.zip`、两张截图、构建日志和测试日志到 Actions artifacts
 
 下载 simulator 版 App 后可以拖进 iOS Simulator（或解压后 `xcrun simctl install`）。真机安装仍需用自己的开发者证书签名。
+
+> `-demo-reader` 是 `#if DEBUG` 的测试入口，只会在 Debug 构建中生成一个临时示例文件夹，不会出现在 Release 包中。
 
 本地也可以用同样的命令构建：
 
@@ -62,7 +70,7 @@ xcodebuild \
 | 双指捏合 | 缩放 |
 | 双击 | 在 1x 和 2.8x 之间切换 |
 | 放大后拖动 | 查看图片细节 |
-| 右下角网格 / 顶部网格按钮 | 打开缩略图墙跳页 |
+| 右上角网格按钮 | 打开缩略图墙跳页 |
 | 左上角 × | 关闭阅读器，回到首页 |
 
 ## 目录结构
@@ -74,7 +82,9 @@ PictureViewer/
 ├── Services/            # 文件夹扫描、图片解码缓存、状态管理
 ├── Views/               # 首页、阅读器、缩略图墙、缩放图片视图
 └── Resources/           # Assets、App Icon
+PictureViewerUITests/     # XCUITest
 PictureViewer.xcodeproj/
+docs/                     # README 截图
 Scripts/ci_pick_simulator.py
 .github/workflows/build.yml
 Tools/make_icon.py
