@@ -37,7 +37,7 @@ final class PictureViewerUITests: XCTestCase {
         app.launchArguments = ["-demo-library"]
         app.launch()
 
-        let folder = app.buttons["folder-PictureViewerDemo"]
+        let folder = app.buttons.matching(identifier: "folder-PictureViewerDemo").firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["add-folder-tile"].exists)
         XCTAssertTrue(app.staticTexts["我的文件夹"].exists)
@@ -49,6 +49,9 @@ final class PictureViewerUITests: XCTestCase {
 
         app.buttons["关闭"].tap()
         XCTAssertTrue(app.staticTexts["我的文件夹"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["folder-PictureViewerDemo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.buttons.matching(identifier: "folder-PictureViewerDemo").firstMatch
+                .waitForExistence(timeout: 5)
+        )
     }
 }
