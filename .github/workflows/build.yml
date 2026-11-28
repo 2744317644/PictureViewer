@@ -83,6 +83,19 @@ jobs:
 
           xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
 
+      - name: Run UI tests
+        run: |
+          set -o pipefail
+          DEVICE_ID="$(python3 Scripts/ci_pick_simulator.py)"
+          xcodebuild test \
+            -project PictureViewer.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            -parallel-testing-enabled NO \
+            2>&1 | tee test.log
+
       - name: Upload build and screenshot
         uses: actions/upload-artifact@v4
         with:
@@ -94,3 +107,4 @@ jobs:
             reader-screen.png
             app.log
             build.log
+            test.log
