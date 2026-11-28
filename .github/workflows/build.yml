@@ -56,6 +56,27 @@ jobs:
           test -d "$APP_PATH"
           ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" PictureViewer-simulator.zip
 
+      - name: Build unsigned device IPA
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project PictureViewer.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee device-build.log
+
+          APP_PATH="build-device/Build/Products/Release-iphoneos/$SCHEME.app"
+          test -d "$APP_PATH"
+
+          rm -rf Payload PictureViewer-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry PictureViewer-unsigned.ipa Payload
+
       - name: Boot a simulator and launch the app
         run: |
           set -euo pipefail
@@ -103,8 +124,10 @@ jobs:
           if-no-files-found: error
           path: |
             PictureViewer-simulator.zip
+            PictureViewer-unsigned.ipa
             home-screen.png
             reader-screen.png
             app.log
             build.log
+            device-build.log
             test.log

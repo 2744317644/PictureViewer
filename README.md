@@ -42,9 +42,10 @@
 - 启动 iOS 26 模拟器，安装并打开 App，截取首页
 - 用 `-demo-reader` 启动内置的 Debug 示例图片，截取阅读器页面
 - 运行 XCUITest：按钮翻页、滑动翻页、打开缩略图墙、关闭返回首页
-- 上传 `PictureViewer-simulator.zip`、两张截图、构建日志和测试日志到 Actions artifacts
+- 额外构建一个无签名的 `PictureViewer-unsigned.ipa`（Release / arm64 真机）
+- 上传 `PictureViewer-simulator.zip`、`PictureViewer-unsigned.ipa`、两张截图、构建日志和测试日志到 Actions artifacts
 
-下载 simulator 版 App 后可以拖进 iOS Simulator（或解压后 `xcrun simctl install`）。真机安装仍需用自己的开发者证书签名。
+下载 simulator 版 App 后可以拖进 iOS Simulator（或解压后 `xcrun simctl install`）。`PictureViewer-unsigned.ipa` 可以用 Sideloadly、AltStore 等工具用自己的 Apple ID / 证书签名后装到真机；未签名的 IPA 不能直接安装。
 
 > `-demo-reader` 是 `#if DEBUG` 的测试入口，只会在 Debug 构建中生成一个临时示例文件夹，不会出现在 Release 包中。
 
