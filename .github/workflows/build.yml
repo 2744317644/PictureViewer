@@ -27,11 +27,15 @@ jobs:
       - name: Show Xcode toolchain
         run: |
           set -euo pipefail
-          xcodebuild -version
-          xcodebuild -version | grep -q "Xcode 26" || {
-            echo "::error::This project must be built with Xcode 26 or newer."
-            exit 1
-          }
+          XCODE_VERSION="$(xcodebuild -version)"
+          printf '%s\n' "$XCODE_VERSION"
+          case "$XCODE_VERSION" in
+            Xcode\ 26.*) ;;
+            *)
+              echo "::error::This project must be built with Xcode 26 or newer."
+              exit 1
+              ;;
+          esac
 
       - name: Build for iOS Simulator
         run: |
