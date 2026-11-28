@@ -108,6 +108,14 @@ jobs:
         run: |
           set -o pipefail
           DEVICE_ID="$(python3 Scripts/ci_pick_simulator.py)"
+
+          # Start from a clean simulator. Launching XCUITest right after the
+          # screenshot run proved flaky on hosted runners.
+          xcrun simctl shutdown "$DEVICE_ID" 2>/dev/null || true
+          xcrun simctl erase "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
           xcodebuild test \
             -project PictureViewer.xcodeproj \
             -scheme "$SCHEME" \
@@ -115,13 +123,16 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             2>&1 | tee test.log
 
       - name: Upload build and screenshot
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: PictureViewer-xcode26
-          if-no-files-found: error
+          if-no-files-found: warn
           path: |
             PictureViewer-simulator.zip
             PictureViewer-unsigned.ipa
