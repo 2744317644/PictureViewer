@@ -17,6 +17,9 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         .tint(AppTheme.accent)
         .animation(.easeInOut(duration: 0.22), value: library.isReaderPresented)
+        .task {
+            library.prepareDebugDemoIfRequested()
+        }
         .alert(item: $library.alert) { alert in
             Alert(
                 title: Text(alert.title),

@@ -18,6 +18,7 @@
 		AA0000000000000000000208 /* ThumbnailGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000108 /* ThumbnailGrid.swift */; };
 		AA0000000000000000000209 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000109 /* Assets.xcassets */; };
 		AA0000000000000000000210 /* FolderScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000111 /* FolderScanner.swift */; };
+		AA0000000000000000000211 /* DemoFolderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000112 /* DemoFolderFactory.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -33,6 +34,7 @@
 		AA0000000000000000000109 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA0000000000000000000110 /* PictureViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PictureViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000111 /* FolderScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderScanner.swift; sourceTree = "<group>"; };
+		AA0000000000000000000112 /* DemoFolderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoFolderFactory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +86,7 @@
 				AA0000000000000000000102 /* ImagePipeline.swift */,
 				AA0000000000000000000103 /* LibraryStore.swift */,
 				AA0000000000000000000111 /* FolderScanner.swift */,
+				AA0000000000000000000112 /* DemoFolderFactory.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -194,6 +197,7 @@
 				AA0000000000000000000202 /* ImagePipeline.swift in Sources */,
 				AA0000000000000000000203 /* LibraryStore.swift in Sources */,
 				AA0000000000000000000210 /* FolderScanner.swift in Sources */,
+				AA0000000000000000000211 /* DemoFolderFactory.swift in Sources */,
 				AA0000000000000000000204 /* RootView.swift in Sources */,
 				AA0000000000000000000205 /* HomeView.swift in Sources */,
 				AA0000000000000000000206 /* ReaderView.swift in Sources */,

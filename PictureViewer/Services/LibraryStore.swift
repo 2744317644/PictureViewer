@@ -86,7 +86,24 @@ final class LibraryStore: ObservableObject {
         releaseSecurityScope()
     }
 
-    private func startScan(url: URL, bookmark: Data?, refreshBookmark: Bool = false) {
+    /// Debug-only fixture used by CI/local UI checks: launching with
+    /// `-demo-reader` generates a temporary sample folder and opens it.
+    func prepareDebugDemoIfRequested() {
+        #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-demo-reader"),
+              let folder = try? DemoFolderFactory.createDemoFolder() else {
+            return
+        }
+        startScan(url: folder, bookmark: nil, shouldRememberFolder: false)
+        #endif
+    }
+
+    private func startScan(
+        url: URL,
+        bookmark: Data?,
+        refreshBookmark: Bool = false,
+        shouldRememberFolder: Bool = true
+    ) {
         guard !isLoading else { return }
 
         isLoading = true
@@ -116,7 +133,8 @@ final class LibraryStore: ObservableObject {
                 outcome,
                 url: url,
                 displayName: displayName,
-                bookmark: currentBookmark
+                bookmark: currentBookmark,
+                shouldRememberFolder: shouldRememberFolder
             )
         }
     }
@@ -125,7 +143,8 @@ final class LibraryStore: ObservableObject {
         _ outcome: ScanOutcome,
         url: URL,
         displayName: String,
-        bookmark: Data?
+        bookmark: Data?,
+        shouldRememberFolder: Bool
     ) {
         isLoading = false
 
@@ -145,7 +164,7 @@ final class LibraryStore: ObservableObject {
             sessionID = UUID()
             isReaderPresented = true
 
-            if let bookmark {
+            if shouldRememberFolder, let bookmark {
                 rememberFolder(
                     url: url,
                     name: displayName,

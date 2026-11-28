@@ -71,6 +71,11 @@ jobs:
           sleep 6
           xcrun simctl io "$DEVICE_ID" screenshot home-screen.png
 
+          xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
+          xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" -demo-reader
+          sleep 8
+          xcrun simctl io "$DEVICE_ID" screenshot reader-screen.png
+
           xcrun simctl spawn "$DEVICE_ID" log show \
             --last 2m \
             --predicate "process == \"$SCHEME\"" \
@@ -86,5 +91,6 @@ jobs:
           path: |
             PictureViewer-simulator.zip
             home-screen.png
+            reader-screen.png
             app.log
             build.log
