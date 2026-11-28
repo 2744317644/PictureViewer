@@ -5,22 +5,28 @@ import UIKit
 /// Decodes local images off the main thread and keeps a small in-memory cache.
 /// Images are downsampled with ImageIO so a 50 MP photo never sits fully
 /// decoded in memory just to fill an iPhone screen.
+private final class ImageMemoryCache: @unchecked Sendable {
+    let storage: NSCache<NSURL, UIImage>
+
+    init(countLimit: Int, totalCostLimit: Int) {
+        storage = NSCache<NSURL, UIImage>()
+        storage.countLimit = countLimit
+        storage.totalCostLimit = totalCostLimit
+    }
+}
+
 final class ImagePipeline: @unchecked Sendable {
     static let shared = ImagePipeline()
 
-    private let fullImageCache: NSCache<NSURL, UIImage> = {
-        let cache = NSCache<NSURL, UIImage>()
-        cache.countLimit = 16
-        cache.totalCostLimit = 256 * 1024 * 1024
-        return cache
-    }()
+    private let fullImageCache = ImageMemoryCache(
+        countLimit: 16,
+        totalCostLimit: 256 * 1024 * 1024
+    )
 
-    private let thumbnailCache: NSCache<NSURL, UIImage> = {
-        let cache = NSCache<NSURL, UIImage>()
-        cache.countLimit = 240
-        cache.totalCostLimit = 64 * 1024 * 1024
-        return cache
-    }()
+    private let thumbnailCache = ImageMemoryCache(
+        countLimit: 240,
+        totalCostLimit: 64 * 1024 * 1024
+    )
 
     private let decodingQueue = DispatchQueue(
         label: "com.linmobai.pictureviewer.image-decoding",
@@ -34,11 +40,11 @@ final class ImagePipeline: @unchecked Sendable {
     private init() {}
 
     func cachedFullImage(for url: URL) -> UIImage? {
-        fullImageCache.object(forKey: url as NSURL)
+        fullImageCache.storage.object(forKey: url as NSURL)
     }
 
     func cachedThumbnail(for url: URL) -> UIImage? {
-        thumbnailCache.object(forKey: url as NSURL)
+        thumbnailCache.storage.object(forKey: url as NSURL)
     }
 
     func image(for url: URL) async -> UIImage? {
@@ -68,13 +74,13 @@ final class ImagePipeline: @unchecked Sendable {
     private func decode(
         url: URL,
         maxPixelSize: CGFloat,
-        cache: NSCache<NSURL, UIImage>
+        cache: ImageMemoryCache
     ) async -> UIImage? {
         let key = url as NSURL
 
         return await withCheckedContinuation { continuation in
             decodingQueue.async {
-                if let cached = cache.object(forKey: key) {
+                if let cached = cache.storage.object(forKey: key) {
                     continuation.resume(returning: cached)
                     return
                 }
@@ -82,7 +88,7 @@ final class ImagePipeline: @unchecked Sendable {
                 let decoded = Self.downsample(url: url, maxPixelSize: maxPixelSize)
                 if let decoded, let cgImage = decoded.cgImage {
                     let cost = cgImage.bytesPerRow * cgImage.height
-                    cache.setObject(decoded, forKey: key, cost: cost)
+                    cache.storage.setObject(decoded, forKey: key, cost: cost)
                 }
                 continuation.resume(returning: decoded)
             }
