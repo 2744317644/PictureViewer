@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-struct RecentFolder: Codable, Identifiable, Hashable {
+struct SavedFolder: Codable, Identifiable, Hashable {
     let id: UUID
     var name: String
     var path: String
@@ -21,64 +21,85 @@ private enum ScanOutcome: Sendable {
     case failure(String)
 }
 
+private enum ScanIntent {
+    case addToLibrary
+    case openReader
+}
+
 @MainActor
 final class LibraryStore: ObservableObject {
     @Published private(set) var images: [ImageItem] = []
     @Published private(set) var folderName = ""
     @Published private(set) var isReaderPresented = false
     @Published private(set) var isLoading = false
-    @Published private(set) var recents: [RecentFolder] = []
+    @Published private(set) var folders: [SavedFolder] = []
+    @Published private(set) var libraryNotice: String?
+    @Published private(set) var loadingMessage: String?
     @Published private(set) var sessionID = UUID()
     @Published var alert: AlertMessage?
 
     private var scopedURL: URL?
     private var securityScopeActive = false
-    private let recentLimit = 8
+    private var noticeTask: Task<Void, Never>?
+    private let folderLimit = 100
 
-    private static let recentsStorageKey = "pictureviewer.recent-folders.v1"
+    // Keep the original key so the previous "recents" data migrates into the
+    // new folder library automatically.
+    private static let libraryStorageKey = "pictureviewer.recent-folders.v1"
 
     init() {
-        recents = Self.loadRecents()
+        folders = Self.loadFolders()
     }
 
-    // MARK: - Opening folders
+    // MARK: - Folder library
 
-    func handleFileImport(_ result: Result<[URL], Error>) {
-        switch result {
-        case .success(let urls):
-            guard let folderURL = urls.first else { return }
-            startScan(url: folderURL, bookmark: nil)
-        case .failure(let error):
-            let nsError = error as NSError
-            if nsError.domain == NSCocoaErrorDomain, nsError.code == NSUserCancelledError {
-                return
-            }
-            alert = AlertMessage(
-                title: "无法打开文件夹",
-                message: error.localizedDescription
-            )
-        }
+    func addFolder(at url: URL) {
+        beginScan(
+            url: url,
+            bookmark: nil,
+            refreshBookmark: false,
+            intent: .addToLibrary,
+            shouldRememberFolder: true
+        )
     }
 
-    func openRecent(_ recent: RecentFolder) {
+    func openFolder(_ folder: SavedFolder) {
         guard !isLoading else { return }
 
         var isStale = false
         do {
             let url = try URL(
-                resolvingBookmarkData: recent.bookmark,
+                resolvingBookmarkData: folder.bookmark,
                 options: [],
                 relativeTo: nil,
                 bookmarkDataIsStale: &isStale
             )
-            startScan(url: url, bookmark: recent.bookmark, refreshBookmark: isStale)
+            beginScan(
+                url: url,
+                bookmark: folder.bookmark,
+                refreshBookmark: isStale,
+                intent: .openReader,
+                shouldRememberFolder: true
+            )
         } catch {
-            removeRecent(recent)
+            removeFolderWithoutNotice(folder)
             alert = AlertMessage(
-                title: "无法打开「\(recent.name)」",
-                message: "这个文件夹可能已经被移动、删除，或者访问权限已经失效。请重新选择文件夹。"
+                title: "无法打开「\(folder.name)」",
+                message: "这个文件夹可能已经被移动、删除，或者访问权限已经失效。请重新添加文件夹。"
             )
         }
+    }
+
+    func removeFolder(_ folder: SavedFolder) {
+        guard !isLoading else { return }
+        removeFolderWithoutNotice(folder)
+        showNotice("已从文件夹列表移除「\(folder.name)」")
+    }
+
+    private func removeFolderWithoutNotice(_ folder: SavedFolder) {
+        folders.removeAll { $0.id == folder.id }
+        FolderCoverStore.shared.delete(forPath: folder.path)
+        saveFolders()
     }
 
     func closeReader() {
@@ -86,27 +107,48 @@ final class LibraryStore: ObservableObject {
         releaseSecurityScope()
     }
 
-    /// Debug-only fixture used by CI/local UI checks: launching with
-    /// `-demo-reader` generates a temporary sample folder and opens it.
+    /// Debug-only fixtures used by CI/local UI checks:
+    /// `-demo-reader` opens a generated sample folder immediately.
+    /// `-demo-library` adds the generated folder to the home library instead.
     func prepareDebugDemoIfRequested() {
         #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("-demo-reader"),
+        let arguments = ProcessInfo.processInfo.arguments
+        let wantsReader = arguments.contains("-demo-reader")
+        let wantsLibrary = arguments.contains("-demo-library")
+
+        guard wantsReader || wantsLibrary,
               let folder = try? DemoFolderFactory.createDemoFolder() else {
             return
         }
-        startScan(url: folder, bookmark: nil, shouldRememberFolder: false)
+
+        beginScan(
+            url: folder,
+            bookmark: nil,
+            refreshBookmark: false,
+            intent: wantsReader ? .openReader : .addToLibrary,
+            shouldRememberFolder: wantsLibrary
+        )
         #endif
     }
 
-    private func startScan(
+    // MARK: - Scanning
+
+    private func beginScan(
         url: URL,
         bookmark: Data?,
-        refreshBookmark: Bool = false,
-        shouldRememberFolder: Bool = true
+        refreshBookmark: Bool,
+        intent: ScanIntent,
+        shouldRememberFolder: Bool
     ) {
         guard !isLoading else { return }
 
+        let displayName = Self.displayName(for: url)
         isLoading = true
+        loadingMessage = intent == .addToLibrary
+            ? "正在添加「\(displayName)」…"
+            : "正在打开「\(displayName)」…"
+        noticeTask?.cancel()
+        libraryNotice = nil
         releaseSecurityScope()
 
         let didStartScope = url.startAccessingSecurityScopedResource()
@@ -116,8 +158,6 @@ final class LibraryStore: ObservableObject {
         let currentBookmark = (bookmark == nil || refreshBookmark)
             ? (try? url.bookmarkData())
             : bookmark
-
-        let displayName = Self.displayName(for: url)
 
         Task { [weak self] in
             let outcome: ScanOutcome = await Task.detached(priority: .userInitiated) {
@@ -129,11 +169,12 @@ final class LibraryStore: ObservableObject {
             }.value
 
             guard let self else { return }
-            self.finishScan(
+            await self.finishScan(
                 outcome,
                 url: url,
                 displayName: displayName,
                 bookmark: currentBookmark,
+                intent: intent,
                 shouldRememberFolder: shouldRememberFolder
             )
         }
@@ -144,25 +185,33 @@ final class LibraryStore: ObservableObject {
         url: URL,
         displayName: String,
         bookmark: Data?,
+        intent: ScanIntent,
         shouldRememberFolder: Bool
-    ) {
-        isLoading = false
-
+    ) async {
         switch outcome {
         case .success(let items):
             guard !items.isEmpty else {
-                releaseSecurityScope()
-                alert = AlertMessage(
+                finishWithFailure(
                     title: "没有找到图片",
                     message: "「\(displayName)」里没有可读取的图片。支持 JPG、PNG、HEIC、GIF、WebP、TIFF、BMP 等格式，子文件夹也会一起扫描。"
                 )
                 return
             }
 
-            images = items
-            folderName = displayName
-            sessionID = UUID()
-            isReaderPresented = true
+            if shouldRememberFolder, bookmark == nil {
+                finishWithFailure(
+                    title: "无法保存文件夹",
+                    message: "系统没有返回可持久化的访问权限。请重新选择文件夹，或把文件夹放到本机的“文件”目录后再试。"
+                )
+                return
+            }
+
+            let folderPath = url.standardizedFileURL.path
+            await prepareCover(
+                for: items.first,
+                folderPath: folderPath,
+                force: intent == .addToLibrary
+            )
 
             if shouldRememberFolder, let bookmark {
                 rememberFolder(
@@ -173,13 +222,50 @@ final class LibraryStore: ObservableObject {
                 )
             }
 
+            isLoading = false
+            loadingMessage = nil
+
+            switch intent {
+            case .openReader:
+                images = items
+                folderName = displayName
+                sessionID = UUID()
+                isReaderPresented = true
+
+            case .addToLibrary:
+                releaseSecurityScope()
+                showNotice("已添加「\(displayName)」，共 \(items.count) 张图片")
+            }
+
         case .failure(let message):
-            releaseSecurityScope()
-            alert = AlertMessage(
+            finishWithFailure(
                 title: "读取文件夹失败",
                 message: "\(message)\n请确认这个文件夹仍然可以访问，然后再试一次。"
             )
         }
+    }
+
+    private func finishWithFailure(title: String, message: String) {
+        isLoading = false
+        loadingMessage = nil
+        releaseSecurityScope()
+        alert = AlertMessage(title: title, message: message)
+    }
+
+    private func prepareCover(
+        for item: ImageItem?,
+        folderPath: String,
+        force: Bool
+    ) async {
+        guard let item else { return }
+        if !force, FolderCoverStore.shared.hasCover(forPath: folderPath) {
+            return
+        }
+
+        guard let thumbnail = await ImagePipeline.shared.thumbnail(for: item.url) else {
+            return
+        }
+        FolderCoverStore.shared.save(thumbnail, forPath: folderPath)
     }
 
     private func releaseSecurityScope() {
@@ -195,50 +281,54 @@ final class LibraryStore: ObservableObject {
         return name.isEmpty ? "所选文件夹" : name
     }
 
-    // MARK: - Recents
+    // MARK: - Notices and persistence
 
+    private func showNotice(_ text: String) {
+        libraryNotice = text
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.libraryNotice = nil
+        }
+    }
+
+    @discardableResult
     private func rememberFolder(
         url: URL,
         name: String,
         bookmark: Data,
         imageCount: Int
-    ) {
+    ) -> SavedFolder {
         let path = url.standardizedFileURL.path
-        recents.removeAll { $0.path == path }
+        let existingID = folders.first { $0.path == path }?.id
 
-        let recent = RecentFolder(
-            id: UUID(),
+        let folder = SavedFolder(
+            id: existingID ?? UUID(),
             name: name,
             path: path,
             bookmark: bookmark,
             imageCount: imageCount,
             lastOpened: Date()
         )
-        recents.insert(recent, at: 0)
-        if recents.count > recentLimit {
-            recents = Array(recents.prefix(recentLimit))
+
+        folders.removeAll { $0.path == path }
+        folders.insert(folder, at: 0)
+        if folders.count > folderLimit {
+            folders = Array(folders.prefix(folderLimit))
         }
-        saveRecents()
+        saveFolders()
+        return folder
     }
 
-    func removeRecent(_ recent: RecentFolder) {
-        recents.removeAll { $0.id == recent.id }
-        saveRecents()
+    private func saveFolders() {
+        guard let data = try? JSONEncoder().encode(folders) else { return }
+        UserDefaults.standard.set(data, forKey: Self.libraryStorageKey)
     }
 
-    func clearRecents() {
-        recents = []
-        UserDefaults.standard.removeObject(forKey: Self.recentsStorageKey)
-    }
-
-    private func saveRecents() {
-        guard let data = try? JSONEncoder().encode(recents) else { return }
-        UserDefaults.standard.set(data, forKey: Self.recentsStorageKey)
-    }
-
-    private static func loadRecents() -> [RecentFolder] {
-        guard let data = UserDefaults.standard.data(forKey: recentsStorageKey),
-              let decoded = try? JSONDecoder().decode([RecentFolder].self, from: data) else {
+    private static func loadFolders() -> [SavedFolder] {
+        guard let data = UserDefaults.standard.data(forKey: libraryStorageKey),
+              let decoded = try? JSONDecoder().decode([SavedFolder].self, from: data) else {
             return []
         }
         return decoded.sorted { $0.lastOpened > $1.lastOpened }

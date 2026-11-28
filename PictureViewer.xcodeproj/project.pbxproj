@@ -20,6 +20,8 @@
 		AA0000000000000000000210 /* FolderScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000111 /* FolderScanner.swift */; };
 		AA0000000000000000000211 /* DemoFolderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000112 /* DemoFolderFactory.swift */; };
 		AA0000000000000000000212 /* PictureViewerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000114 /* PictureViewerUITests.swift */; };
+		AA0000000000000000000213 /* FolderPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000115 /* FolderPicker.swift */; };
+		AA0000000000000000000214 /* FolderCoverStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000116 /* FolderCoverStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +50,8 @@
 		AA0000000000000000000112 /* DemoFolderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoFolderFactory.swift; sourceTree = "<group>"; };
 		AA0000000000000000000113 /* PictureViewerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PictureViewerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000114 /* PictureViewerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureViewerUITests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000115 /* FolderPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPicker.swift; sourceTree = "<group>"; };
+		AA0000000000000000000116 /* FolderCoverStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderCoverStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +113,7 @@
 				AA0000000000000000000103 /* LibraryStore.swift */,
 				AA0000000000000000000111 /* FolderScanner.swift */,
 				AA0000000000000000000112 /* DemoFolderFactory.swift */,
+				AA0000000000000000000116 /* FolderCoverStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -121,6 +126,7 @@
 				AA0000000000000000000106 /* ReaderView.swift */,
 				AA0000000000000000000107 /* ZoomableImageView.swift */,
 				AA0000000000000000000108 /* ThumbnailGrid.swift */,
+				AA0000000000000000000115 /* FolderPicker.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -266,11 +272,13 @@
 				AA0000000000000000000203 /* LibraryStore.swift in Sources */,
 				AA0000000000000000000210 /* FolderScanner.swift in Sources */,
 				AA0000000000000000000211 /* DemoFolderFactory.swift in Sources */,
+				AA0000000000000000000214 /* FolderCoverStore.swift in Sources */,
 				AA0000000000000000000204 /* RootView.swift in Sources */,
 				AA0000000000000000000205 /* HomeView.swift in Sources */,
 				AA0000000000000000000206 /* ReaderView.swift in Sources */,
 				AA0000000000000000000207 /* ZoomableImageView.swift in Sources */,
 				AA0000000000000000000208 /* ThumbnailGrid.swift in Sources */,
+				AA0000000000000000000213 /* FolderPicker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -411,7 +419,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -430,7 +438,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.linmobai.PictureViewer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -448,7 +456,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -467,7 +475,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.linmobai.PictureViewer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -483,7 +491,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -492,7 +500,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.linmobai.PictureViewerUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -508,7 +516,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -517,7 +525,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.linmobai.PictureViewerUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

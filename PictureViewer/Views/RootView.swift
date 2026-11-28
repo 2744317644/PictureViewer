@@ -6,6 +6,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             HomeView(library: library)
+                .accessibilityIdentifier("home-screen")
 
             if library.isReaderPresented, !library.images.isEmpty {
                 ReaderView(library: library)

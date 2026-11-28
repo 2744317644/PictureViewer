@@ -28,6 +28,27 @@ final class PictureViewerUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["3 / 4"].waitForExistence(timeout: 5))
         app.buttons["关闭"].tap()
-        XCTAssertTrue(app.staticTexts["PICTURE VIEWER"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["我的文件夹"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testFolderLibraryOpensSavedFolder() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo-library"]
+        app.launch()
+
+        let folder = app.buttons["folder-PictureViewerDemo"]
+        XCTAssertTrue(folder.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["add-folder-tile"].exists)
+        XCTAssertTrue(app.staticTexts["我的文件夹"].exists)
+
+        folder.tap()
+
+        XCTAssertTrue(app.staticTexts["1 / 4"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["01-Sunrise.png"].exists)
+
+        app.buttons["关闭"].tap()
+        XCTAssertTrue(app.staticTexts["我的文件夹"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["folder-PictureViewerDemo"].waitForExistence(timeout: 5))
     }
 }
