@@ -93,6 +93,11 @@ jobs:
           xcrun simctl io "$DEVICE_ID" screenshot home-screen.png
 
           xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
+          xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" -demo-library
+          sleep 10
+          xcrun simctl io "$DEVICE_ID" screenshot library-screen.png
+
+          xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
           xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" -demo-reader
           sleep 8
           xcrun simctl io "$DEVICE_ID" screenshot reader-screen.png
@@ -108,13 +113,15 @@ jobs:
         run: |
           set -o pipefail
           DEVICE_ID="$(python3 Scripts/ci_pick_simulator.py)"
+          APP_PATH="build/Build/Products/Debug-iphonesimulator/$SCHEME.app"
 
-          # Start from a clean simulator. Launching XCUITest right after the
-          # screenshot run proved flaky on hosted runners.
-          xcrun simctl shutdown "$DEVICE_ID" 2>/dev/null || true
-          xcrun simctl erase "$DEVICE_ID"
-          xcrun simctl boot "$DEVICE_ID" 2>/dev/null || true
-          xcrun simctl bootstatus "$DEVICE_ID" -b
+          # Warm the simulator/app after the screenshot launches. The very
+          # first XCUITest launch on a cold hosted runner can exceed Xcode's
+          # launch timeout; a manual launch avoids that cold-start failure.
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" -demo-library
+          sleep 6
+          xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
 
           xcodebuild test \
             -project PictureViewer.xcodeproj \
@@ -124,7 +131,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -parallel-testing-enabled NO \
             -retry-tests-on-failure \
-            -test-iterations 2 \
+            -test-iterations 3 \
             2>&1 | tee test.log
 
       - name: Upload build and screenshot
@@ -137,6 +144,7 @@ jobs:
             PictureViewer-simulator.zip
             PictureViewer-unsigned.ipa
             home-screen.png
+            library-screen.png
             reader-screen.png
             app.log
             build.log
