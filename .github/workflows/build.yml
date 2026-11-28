@@ -1,0 +1,86 @@
+name: Build with Xcode 26
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SCHEME: PictureViewer
+  BUNDLE_ID: com.linmobai.PictureViewer
+
+jobs:
+  build:
+    name: Build & launch on iOS Simulator
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -version | grep -q "Xcode 26" || {
+            echo "::error::This project must be built with Xcode 26 or newer."
+            exit 1
+          }
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project PictureViewer.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+
+      - name: Package simulator app
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          test -d "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" PictureViewer-simulator.zip
+
+      - name: Boot a simulator and launch the app
+        run: |
+          set -euo pipefail
+          DEVICE_ID="$(python3 Scripts/ci_pick_simulator.py)"
+          echo "Simulator UDID: $DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
+          APP_PATH="build/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID"
+
+          sleep 6
+          xcrun simctl io "$DEVICE_ID" screenshot home-screen.png
+
+          xcrun simctl spawn "$DEVICE_ID" log show \
+            --last 2m \
+            --predicate "process == \"$SCHEME\"" \
+            --style compact > app.log 2>&1 || true
+
+          xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" || true
+
+      - name: Upload build and screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: PictureViewer-xcode26
+          if-no-files-found: error
+          path: |
+            PictureViewer-simulator.zip
+            home-screen.png
+            app.log
+            build.log
